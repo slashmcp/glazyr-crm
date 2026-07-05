@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Glazyr CRM — Prospect Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --bg2: #111419;
+    --bg3: #181c22;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --text2: #7a8394;
+    --text3: #4a5568;
+    --green: #1fd48a;
+    --green-dim: rgba(31,212,138,0.12);
+    --amber: #f5a623;
+    --amber-dim: rgba(245,166,35,0.12);
+    --red: #ff5c5c;
+    --red-dim: rgba(255,92,92,0.12);
+    --blue: #4da6ff;
+    --blue-dim: rgba(77,166,255,0.1);
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* SCAN LINE TEXTURE */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    height: 56px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green);
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+
+  .header-stats {
+    display: flex;
+    gap: 2rem;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+  }
+
+  .header-stats span { color: var(--text); font-weight: 500; }
+
+  .header-right { display: flex; gap: 8px; align-items: center; }
+
+  /* MAIN LAYOUT */
+  .layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: calc(100vh - 56px);
+  }
+
+  /* SIDEBAR */
+  aside {
+    border-right: 1px solid var(--border);
+    padding: 1.5rem 0;
+    background: var(--bg);
+    position: sticky;
+    top: 56px;
+    height: calc(100vh - 56px);
+    overflow-y: auto;
+  }
+
+  .sidebar-section {
+    padding: 0 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.5rem;
+  }
+
+  .sidebar-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+
+  .filter-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    font-family: var(--sans);
+    font-size: 13px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+    margin-bottom: 2px;
+  }
+
+  .filter-btn:hover { background: var(--bg3); color: var(--text); }
+  .filter-btn.active { background: var(--green-dim); color: var(--green); }
+
+  .filter-btn .count {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: var(--bg3);
+    color: var(--text3);
+  }
+
+  .filter-btn.active .count { background: var(--green-dim); color: var(--green); }
+
+  /* SEARCH */
+  .search-wrap { padding: 1rem; border-bottom: 1px solid var(--border); }
+
+  .search-input {
+    width: 100%;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 10px 7px 32px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    outline: none;
+    transition: border 0.15s;
+    position: relative;
+  }
+
+  .search-input:focus { border-color: var(--green); }
+  .search-input::placeholder { color: var(--text3); }
+
+  .search-wrap { position: relative; }
+  .search-icon {
+    position: absolute;
+    left: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text3);
+    font-size: 13px;
+    pointer-events: none;
+  }
+
+  /* MAIN */
+  main { background: var(--bg2); overflow-y: auto; }
+
+  /* TOOLBAR */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .toolbar-left { display: flex; align-items: center; gap: 10px; }
+  .result-count { font-family: var(--mono); font-size: 11px; color: var(--text2); }
+
+  .sort-select {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 5px 8px;
+    border-radius: 5px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .btn-add {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    background: var(--green);
+    color: #0a0c0f;
+    border: none;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+
+  .btn-add:hover { opacity: 0.85; }
+
+  /* PROSPECT CARDS */
+  .prospects { padding: 1.5rem; display: flex; flex-direction: column; gap: 1px; }
+
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    animation: fadeIn 0.2s ease;
+    margin-bottom: 6px;
+  }
+
+  @keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+
+  .card:hover { border-color: var(--border2); background: var(--bg3); }
+  .card.selected { border-color: var(--green); background: var(--bg3); }
+
+  .card-top {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .avatar {
+    width: 36px; height: 36px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .avatar.hot { background: var(--red-dim); color: var(--red); }
+  .avatar.warm { background: var(--amber-dim); color: var(--amber); }
+  .avatar.cold { background: var(--bg3); color: var(--text3); border: 1px solid var(--border); }
+
+  .card-name { font-weight: 500; font-size: 14px; }
+  .card-role { font-size: 11px; color: var(--text2); margin-top: 1px; }
+  .card-company { font-family: var(--mono); font-size: 11px; color: var(--text2); }
+
+  .tier-badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+
+  .tier-badge.hot { background: var(--red-dim); color: var(--red); }
+  .tier-badge.warm { background: var(--amber-dim); color: var(--amber); }
+  .tier-badge.cold { background: var(--bg3); color: var(--text3); }
+
+  .card-meta {
+    display: flex;
+    gap: 1.5rem;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text2);
+    flex-wrap: wrap;
+  }
+
+  .card-meta a { color: var(--blue); text-decoration: none; }
+  .card-meta a:hover { text-decoration: underline; }
+
+  .card-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .action-btn {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .action-btn:hover { border-color: var(--border2); color: var(--text); background: var(--bg3); }
+  .action-btn.primary { border-color: var(--green); color: var(--green); }
+  .action-btn.primary:hover { background: var(--green-dim); }
+
+  .status-select {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    color: var(--text2);
+    cursor: pointer;
+    outline: none;
+  }
+
+  /* NOTES */
+  .notes-area {
+    display: none;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  .notes-area.open { display: block; }
+
+  .notes-input {
+    width: 100%;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11px;
+    outline: none;
+    resize: vertical;
+    min-height: 60px;
+    transition: border 0.15s;
+    line-height: 1.6;
+  }
+
+  .notes-input:focus { border-color: var(--green); }
+  .notes-input::placeholder { color: var(--text3); }
+
+  .notes-save {
+    margin-top: 6px;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 4px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--green);
+    background: transparent;
+    color: var(--green);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .notes-save:hover { background: var(--green-dim); }
+
+  .saved-note {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+    line-height: 1.6;
+    padding: 8px 10px;
+    background: var(--bg2);
+    border-radius: 4px;
+    border-left: 2px solid var(--green);
+    margin-bottom: 6px;
+    white-space: pre-wrap;
+  }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--text3);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 500;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    width: 520px;
+    max-width: 95vw;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 1.5rem;
+  }
+
+  .modal-title {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 1.25rem;
+  }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-field { display: flex; flex-direction: column; gap: 4px; }
+  .form-field.full { grid-column: 1 / -1; }
+
+  label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    text-transform: uppercase;
+  }
+
+  input, select, textarea {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    outline: none;
+    transition: border 0.15s;
+    width: 100%;
+  }
+
+  input:focus, select:focus, textarea:focus { border-color: var(--green); }
+  input::placeholder, textarea::placeholder { color: var(--text3); }
+  select option { background: var(--bg2); }
+
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.25rem; }
+
+  .btn-cancel {
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  .btn-save {
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: none;
+    background: var(--green);
+    color: #0a0c0f;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* CONFIDENCE DOTS */
+  .conf-dot {
+    display: inline-block;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .conf-dot.high { background: var(--green); }
+  .conf-dot.med { background: var(--amber); }
+  .conf-dot.low { background: var(--text3); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-dot"></span>
+    GLAZYR // PROSPECT CRM
+  </div>
+  <div class="header-stats">
+    TARGETS <span id="hdr-total">12</span> &nbsp;|&nbsp;
+    HOT <span id="hdr-hot">5</span> &nbsp;|&nbsp;
+    CONTACTED <span id="hdr-contacted">0</span> &nbsp;|&nbsp;
+    PIPELINE <span id="hdr-pipeline">$0</span>
+  </div>
+  <div class="header-right">
+    <button class="btn-add" onclick="openModal()">+ ADD PROSPECT</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="search-wrap" style="position:relative;">
+      <span class="search-icon">⌕</span>
+      <input class="search-input" id="search" placeholder="Search..." oninput="render()" style="padding-left:30px;">
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Tier</div>
+      <button class="filter-btn active" onclick="setFilter('tier','all',this)">All prospects <span class="count" id="cnt-all">12</span></button>
+      <button class="filter-btn" onclick="setFilter('tier','hot',this)">🔴 Hot <span class="count" id="cnt-hot">5</span></button>
+      <button class="filter-btn" onclick="setFilter('tier','warm',this)">🟡 Warm <span class="count" id="cnt-warm">5</span></button>
+      <button class="filter-btn" onclick="setFilter('tier','cold',this)">⚪ Cold <span class="count" id="cnt-cold">2</span></button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Status</div>
+      <button class="filter-btn" onclick="setFilter('status','not contacted',this)">Not contacted <span class="count" id="cnt-nc">-</span></button>
+      <button class="filter-btn" onclick="setFilter('status','linkedin sent',this)">LinkedIn sent <span class="count" id="cnt-li">-</span></button>
+      <button class="filter-btn" onclick="setFilter('status','email sent',this)">Email sent <span class="count" id="cnt-es">-</span></button>
+      <button class="filter-btn" onclick="setFilter('status','replied',this)">Replied <span class="count" id="cnt-re">-</span></button>
+      <button class="filter-btn" onclick="setFilter('status','meeting booked',this)">Meeting booked <span class="count" id="cnt-mb">-</span></button>
+      <button class="filter-btn" onclick="setFilter('status','closed',this)">Closed <span class="count" id="cnt-cl">-</span></button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Confidence</div>
+      <button class="filter-btn" onclick="setFilter('conf','high',this)"><span class="conf-dot high"></span>High <span class="count">5</span></button>
+      <button class="filter-btn" onclick="setFilter('conf','med',this)"><span class="conf-dot med"></span>Medium <span class="count">7</span></button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <span class="result-count" id="result-count">12 prospects</span>
+        <select class="sort-select" onchange="render()" id="sort-sel">
+          <option value="tier">Sort: by tier</option>
+          <option value="name">Sort: by name</option>
+          <option value="company">Sort: by company</option>
+          <option value="status">Sort: by status</option>
+        </select>
+      </div>
+    </div>
+    <div class="prospects" id="prospect-list"></div>
+  </main>
+</div>
+
+<!-- ADD PROSPECT MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title">// ADD PROSPECT</div>
+    <div class="form-grid">
+      <div class="form-field"><label>Company</label><input id="f-company" placeholder="Acme Corp"></div>
+      <div class="form-field"><label>Domain</label><input id="f-domain" placeholder="acme.com"></div>
+      <div class="form-field"><label>Contact name</label><input id="f-name" placeholder="Jane Smith"></div>
+      <div class="form-field"><label>Role</label><input id="f-role" placeholder="CEO"></div>
+      <div class="form-field"><label>Email</label><input id="f-email" placeholder="jane@acme.com"></div>
+      <div class="form-field"><label>LinkedIn URL</label><input id="f-li" placeholder="linkedin.com/in/..."></div>
+      <div class="form-field">
+        <label>Tier</label>
+        <select id="f-tier">
+          <option value="hot">🔴 Hot</option>
+          <option value="warm">🟡 Warm</option>
+          <option value="cold">⚪ Cold</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Email confidence</label>
+        <select id="f-conf">
+          <option value="high">High</option>
+          <option value="med">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+      <div class="form-field"><label>Est. savings/mo</label><input id="f-savings" placeholder="$3k–8k"></div>
+      <div class="form-field"><label>Pitch angle</label><input id="f-angle" placeholder="Infrastructure layer"></div>
+      <div class="form-field full"><label>Notes</label><textarea id="f-note" rows="2" placeholder="Context, warm intros, anything relevant..."></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">CANCEL</button>
+      <button class="btn-save" onclick="addProspect()">SAVE PROSPECT</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_PROSPECTS = [
+  { id:1, co:"Browserbase", domain:"browserbase.com", tier:"hot", name:"Paul Klein IV", role:"Founder & CEO", email:"paul@browserbase.com", li:"https://www.linkedin.com/in/paulklein", liHandle:"paulklein", conf:"high", savings:"$8k–25k", angle:"Infrastructure layer", note:"Raised $67M. Former Mux/Twilio. Stagehand is their OS SDK — bundle pitch.", status:"email sent", notes:"LinkedIn note sent. Follow-up email sent. Stagehand bundle follow-up sent with CAPTCHA + Cloudflare proof. Vercel Agent Browser competitive angle used." },
+  { id:2, co:"Bright Data", domain:"brightdata.com", tier:"hot", name:"Eyal Dassa", role:"PM, Browser API", email:"eyald@brightdata.com", li:"https://www.linkedin.com/in/ACoAAAbHrysBZEchw_WTTx4Zed6uXcBYEqqhJkI", liHandle:"eyaldassa", conf:"high", savings:"$15k+", angle:"CAPTCHA + zero-copy vision", note:"Intro via Or Lenchner (CEO). Meeting done — green light to dogfood. API key + MCP JSON sent. 300-400 agent fleet. Engineers connecting this week. Node live. CAPTCHA solve demoed end-to-end.", status:"meeting booked", notes:"Meeting done ✅\nGreen light for engineer dogfood ✅\nAPI key sent: glz_eng_0d07829ecb6b6537 ✅\nCAPTCHA solve demoed internally ✅\nNode live on GCP ✅\nNext: wait for engineers to connect, follow up end of week." },
+  { id:3, co:"Apify", domain:"apify.com", tier:"hot", name:"Marek Trunkát", role:"CTO", email:"marek@apify.com", li:"https://cz.linkedin.com/in/marektrunkat", liHandle:"marektrunkat", conf:"med", savings:"$5k–12k", angle:"Runtime replacement", note:"CTO + employee #5. Jan Čurn (CEO) jan@apify.com — both technical.", status:"not contacted", notes:"" },
+  { id:4, co:"Oxylabs", domain:"oxylabs.io", tier:"hot", name:"Vytautas Savickas", role:"CEO (new Mar 2026)", email:"vytautas.savickas@oxylabs.io", li:"https://www.linkedin.com/company/oxylabs-io", liHandle:"oxylabs-io", conf:"med", savings:"$10k+", angle:"Infrastructure win", note:"New CEO as of Mar 2026 — warm window. Julius moved to Chairman.", status:"not contacted", notes:"" },
+  { id:5, co:"Zyte", domain:"zyte.com", tier:"hot", name:"Shane Evans", role:"Founder & CEO", email:"shane@zyte.com", li:"https://www.linkedin.com/company/zyte", liHandle:"zyte", conf:"med", savings:"$5k–10k", angle:"Cost reduction", note:"Founded 2010 as Scrapinghub. Also Suzanne Hassett (COO) for BD angle.", status:"not contacted", notes:"" },
+  { id:6, co:"Firecrawl", domain:"firecrawl.dev", tier:"warm", name:"Caleb Peffer", role:"Co-founder & CEO", email:"caleb@firecrawl.dev", li:"https://www.linkedin.com/in/calebpeffer", liHandle:"calebpeffer", conf:"high", savings:"$3k–8k", angle:"Stack swap", note:"YC alumni, 350k devs, profitable. CTO: Nicolas Silberstein Camara.", status:"email sent", notes:"Token cost first angle. CAPTCHA + Cloudflare proof points. /interact specific." },
+  { id:7, co:"Skyvern", domain:"skyvern.com", tier:"warm", name:"Suchintan Singh", role:"Founder & CEO", email:"suchintan@skyvern.com", li:"https://www.linkedin.com/in/suchintan", liHandle:"suchintan", conf:"high", savings:"$2k–5k", angle:"Performance win", note:"YC-backed. CTO: Shuchang Zheng. Both built ML infra at Lyft/Faire.", status:"email sent", notes:"Perception layer angle. Cloudflare lead over reCAPTCHA. ML infra hook for Suchintan." },
+  { id:8, co:"Browser Use", domain:"browser-use.com", tier:"warm", name:"Luka Bahr", role:"Co-founder", email:"luka@browser-use.com", li:"https://www.linkedin.com/company/browser-use", liHandle:"browser-use", conf:"med", savings:"$1k–3k", angle:"Natural progression", note:"Open source (89.1% WebVoyager). Already migrating Playwright → CDP. Glazyr is the next step.", status:"email sent", notes:"Natural next step angle. Offered MCP integration for open source community stress test." },
+  { id:9, co:"Diffbot", domain:"diffbot.com", tier:"warm", name:"Mike Tung", role:"Founder & CEO", email:"mike@diffbot.com", li:"https://www.linkedin.com/in/miketung", liHandle:"miketung", conf:"high", savings:"$3k–6k", angle:"Vision alignment", note:"Stanford AI, runs own datacenter. Vision-native — zero-copy vision.json maps are a natural fit.", status:"email sent", notes:"Emailed June 2026. Led with CAPTCHA solve + Cloudflare __cf_bm proof. Vision-native angle." },
+  { id:10, co:"Stagehand", domain:"stagehand.dev", tier:"warm", name:"Paul Klein IV", role:"CEO (Browserbase product)", email:"paul@browserbase.com", li:"https://www.linkedin.com/in/paulklein", liHandle:"paulklein", conf:"high", savings:"$2k–4k", angle:"Layer replacement", note:"Stagehand is a Browserbase product — same contact. Bundle with Browserbase pitch.", status:"not contacted", notes:"" },
+
+  { id:13, co:"Crayon", domain:"crayon.co", tier:"warm", name:"Jonah Lopin", role:"Co-Founder & CEO", email:"jonah@crayon.co", li:"https://www.linkedin.com/in/jonahlopin", liHandle:"jonahlopin", conf:"med", savings:"$3k–8k", angle:"Bot detection + token savings", note:"Competitive intelligence — tracks millions of web pages. Bot detection is their #1 pain. CAPTCHA + Cloudflare proof is the lead.", status:"not contacted", notes:"" },
+  { id:14, co:"Klue", domain:"klue.com", tier:"warm", name:"Sarathy Naicker", role:"Co-Founder & CTO", email:"sarathy@klue.com", li:"https://www.linkedin.com/in/sarathynaicker", liHandle:"sarathynaicker", conf:"med", savings:"$2k–5k", angle:"Stealth + latency", note:"Real-time competitive enablement. Constant web monitoring. Low-latency stealth approach is the hook.", status:"not contacted", notes:"" },
+  { id:15, co:"AlphaSense", domain:"alpha-sense.com", tier:"hot", name:"Raj Neervannan", role:"CTO & Co-Founder", email:"raj@alpha-sense.com", li:"https://www.linkedin.com/company/alphasense-inc", liHandle:"rajneervannan", conf:"med", savings:"$10k+", angle:"Financial site access + reliability", note:"Market intelligence — aggregates from thousands of sources including hard financial/corporate sites. Bot detection is critical. Big scale.", status:"email sent", notes:"LinkedIn + email sent. reCAPTCHA v3 0.9 score lead. Financial site access angle." },
+  { id:16, co:"SimilarWeb", domain:"similarweb.com", tier:"hot", name:"Ron Asher", role:"CTO", email:"ron.asher@similarweb.com", li:"https://www.linkedin.com/company/similarweb", liHandle:"similarweb", conf:"med", savings:"$10k+", angle:"Token optimization at scale", note:"Comprehensive web traffic intelligence. High-scale extraction — token savings at this scale is massive.", status:"email sent", notes:"LinkedIn + email sent. reCAPTCHA v3 0.9 score lead. Data completeness + cost at scale angle." },
+  { id:17, co:"Crunchbase", domain:"crunchbase.com", tier:"warm", name:"TBD", role:"CTO/Head of Data", email:"TBD", li:"https://www.linkedin.com/company/crunchbase", liHandle:"crunchbase", conf:"low", savings:"$3k–6k", angle:"Data completeness + cost", note:"Monitors corporate websites and news for funding signals. Glazyr improves data completeness and reduces extraction costs.", status:"not contacted", notes:"" },
+  { id:18, co:"YipitData", domain:"yipitdata.com", tier:"hot", name:"Steve Pulec", role:"CTO", email:"steve@yipitdata.com", li:"https://www.linkedin.com/company/yipitdata", liHandle:"steve-pulec-1521911b", conf:"med", savings:"$8k–15k", angle:"Vision-based scraping for alt data", note:"High-fidelity alternative data for investors. Complex scraping workflows — vision-based approach is a perfect fit.", status:"email sent", notes:"LinkedIn + email sent. reCAPTCHA v3 0.9 score lead. Alt data reliability for hedge fund clients angle." },
+  { id:19, co:"Consumer Edge", domain:"consumer-edge.com", tier:"warm", name:"TBD", role:"CTO", email:"TBD", li:"https://www.linkedin.com/company/consumer-edge-research", liHandle:"consumer-edge-research", conf:"low", savings:"$3k–6k", angle:"Data accuracy + cost", note:"Consumer behavior insights via web data. Glazyr improves accuracy and reduces costs.", status:"not contacted", notes:"" },
+  { id:20, co:"M Science", domain:"mscience.com", tier:"warm", name:"TBD", role:"CTO", email:"TBD", li:"https://www.linkedin.com/company/m-science", liHandle:"m-science", conf:"low", savings:"$3k–6k", angle:"Reliable access to restricted sources", note:"Alternative data research firm. Needs reliable access to diverse web sources.", status:"not contacted", notes:"" },
+  { id:21, co:"Wiser Solutions", domain:"wisersolutions.com", tier:"warm", name:"TBD", role:"CTO/VP Eng", email:"TBD", li:"https://www.linkedin.com/company/wiser-solutions", liHandle:"wiser-solutions", conf:"low", savings:"$4k–8k", angle:"Anti-bot bypass for e-commerce", note:"Price monitoring + brand intelligence for major retailers. Aggressive anti-bot on large e-commerce sites is their pain.", status:"not contacted", notes:"" },
+  { id:22, co:"Price2Spy", domain:"price2spy.com", tier:"warm", name:"TBD", role:"CEO/CTO", email:"TBD", li:"https://www.linkedin.com/company/price2spy", liHandle:"price2spy", conf:"low", savings:"$2k–4k", angle:"Reliability + cost", note:"Price monitoring for online retailers. Reliability and reduced costs are the hooks.", status:"not contacted", notes:"" },
+  { id:23, co:"Red Points", domain:"redpoints.com", tier:"warm", name:"TBD", role:"CTO/VP Eng", email:"TBD", li:"https://www.linkedin.com/company/red-points", liHandle:"red-points", conf:"low", savings:"$3k–6k", angle:"Stealth for brand protection", note:"Brand protection + IP rights. Monitors thousands of sites for infringements. Stealth is the key angle.", status:"not contacted", notes:"" },
+  { id:24, co:"Sema4.ai", domain:"sema4.ai", tier:"hot", name:"Ram Venkatesh", role:"Co-Founder & CTO", email:"ram@sema4.ai", li:"https://www.linkedin.com/in/ram-venkatesh-34166", liHandle:"ram-venkatesh-34166", conf:"med", savings:"$5k–10k", angle:"Core browser interaction stack", note:"Enterprise AI platform focused on agentic workflows. Glazyr could be a core component of their browser stack.", status:"not contacted", notes:"" },
+  { id:25, co:"Vellum", domain:"vellum.ai", tier:"warm", name:"TBD", role:"CEO/CTO", email:"TBD", li:"https://www.linkedin.com/company/vellum-ai", liHandle:"vellum-ai", conf:"low", savings:"$3k–6k", angle:"Cost-effective web automation", note:"AI agent builder for enterprises. Glazyr gives their customers cheaper, more robust web automation.", status:"not contacted", notes:"" },
+  { id:26, co:"HyperWrite", domain:"hyperwriteai.com", tier:"warm", name:"TBD", role:"CEO/CTO", email:"TBD", li:"https://www.linkedin.com/company/hyperwrite-ai", liHandle:"hyperwrite-ai", conf:"low", savings:"$2k–5k", angle:"Stealth + token savings for personal agents", note:"Personal AI agents that interact with the web. Stealth + token savings = major competitive advantage.", status:"not contacted", notes:"" },
+  { id:27, co:"Zipline", domain:"getzipline.com", tier:"warm", name:"TBD", role:"CTO", email:"TBD", li:"https://www.linkedin.com/company/getzipline", liHandle:"getzipline", conf:"low", savings:"$2k–5k", angle:"Real-time retail pricing", note:"Retail-focused data platform. Real-time pricing + inventory monitoring across thousands of retail sites.", status:"not contacted", notes:"" },
+  { id:28, co:"Inriver", domain:"inriver.com", tier:"cold", name:"TBD", role:"CTO", email:"TBD", li:"https://www.linkedin.com/company/inriver", liHandle:"inriver", conf:"low", savings:"$2k–4k", angle:"PIM web monitoring", note:"Product information management. Could integrate Glazyr to monitor product data across the web.", status:"not contacted", notes:"" },
+  { id:29, co:"Salsify", domain:"salsify.com", tier:"cold", name:"TBD", role:"CTO", email:"TBD", li:"https://www.linkedin.com/company/salsify", liHandle:"salsify", conf:"low", savings:"$2k–4k", angle:"PIM competitive monitoring", note:"Leading PIM platform. Needs robust web interaction for product content management.", status:"not contacted", notes:"" },
+  { id:11, co:"Kadoa", domain:"kadoa.com", tier:"cold", name:"Adrian Cioroianu", role:"Co-founder & CEO", email:"adrian@kadoa.com", li:"https://www.linkedin.com/company/kadoa", liHandle:"kadoa", conf:"med", savings:"$500–2k", angle:"Future fit", note:"Too early for enterprise deal. Warm for 6–12 months out.", status:"not contacted", notes:"" },
+  { id:12, co:"MultiOn", domain:"multion.ai", tier:"cold", name:"Div Garg", role:"Co-founder & CEO", email:"div@multion.ai", li:"https://www.linkedin.com/in/divgarg9", liHandle:"divgarg9", conf:"high", savings:"$1k–3k", angle:"Scale trigger", note:"Stanford AI, 6 employees. Active podcaster — easy to warm up via Twitter/X.", status:"not contacted", notes:"" }
+];
+
+const STATUSES = ["not contacted","linkedin sent","email sent","replied","meeting booked","closed"];
+const TIER_ORDER = {hot:0, warm:1, cold:2};
+
+let prospects = JSON.parse(localStorage.getItem('glazyr_prospects') || 'null') || DEFAULT_PROSPECTS;
+let activeFilter = {tier:'all', status:null, conf:null};
+let nextId = Math.max(...prospects.map(p=>p.id)) + 1;
+let openNotes = {};
+
+function save() { localStorage.setItem('glazyr_prospects', JSON.stringify(prospects)); }
+
+function setFilter(type, val, btn) {
+  if (type === 'tier') {
+    activeFilter.tier = val;
+    document.querySelectorAll('.filter-btn').forEach(b => {
+      if (['all','hot','warm','cold'].some(t => b.onclick && b.onclick.toString().includes(`'tier','${t}'`))) b.classList.remove('active');
+    });
+  } else if (type === 'status') {
+    activeFilter.status = (activeFilter.status === val) ? null : val;
+  } else if (type === 'conf') {
+    activeFilter.conf = (activeFilter.conf === val) ? null : val;
+  }
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function getFiltered() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const sort = document.getElementById('sort-sel').value;
+  let list = prospects.filter(p => {
+    if (activeFilter.tier !== 'all' && p.tier !== activeFilter.tier) return false;
+    if (activeFilter.status && p.status !== activeFilter.status) return false;
+    if (activeFilter.conf && p.conf !== activeFilter.conf) return false;
+    if (q && !`${p.co} ${p.name} ${p.role} ${p.domain}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if (sort === 'tier') list.sort((a,b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier]);
+  else if (sort === 'name') list.sort((a,b) => a.name.localeCompare(b.name));
+  else if (sort === 'company') list.sort((a,b) => a.co.localeCompare(b.co));
+  else if (sort === 'status') list.sort((a,b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status));
+  return list;
+}
+
+function statusColor(s) {
+  if (s === 'replied' || s === 'meeting booked') return 'color:var(--green)';
+  if (s === 'closed') return 'color:var(--blue)';
+  if (s === 'email sent' || s === 'linkedin sent') return 'color:var(--amber)';
+  return 'color:var(--text3)';
+}
+
+function updateHeaderStats() {
+  document.getElementById('hdr-total').textContent = prospects.length;
+  document.getElementById('hdr-hot').textContent = prospects.filter(p=>p.tier==='hot').length;
+  const contacted = prospects.filter(p=>p.status!=='not contacted').length;
+  document.getElementById('hdr-contacted').textContent = contacted;
+  const pipeline = prospects
+    .filter(p=>p.status==='meeting booked'||p.status==='replied')
+    .reduce((acc,p)=>{
+      const m = p.savings.match(/\$(\d[\d,]*)/);
+      return acc + (m ? parseInt(m[1].replace(',','')) : 0);
+    },0);
+  document.getElementById('hdr-pipeline').textContent = pipeline > 0 ? '$'+pipeline.toLocaleString()+'/mo' : '$0';
+}
+
+function updateCounts() {
+  document.getElementById('cnt-all').textContent = prospects.length;
+  document.getElementById('cnt-hot').textContent = prospects.filter(p=>p.tier==='hot').length;
+  document.getElementById('cnt-warm').textContent = prospects.filter(p=>p.tier==='warm').length;
+  document.getElementById('cnt-cold').textContent = prospects.filter(p=>p.tier==='cold').length;
+  STATUSES.forEach(s => {
+    const el = document.getElementById('cnt-'+s.split(' ').map((w,i)=>i===0?w[0]:w[0]).join(''));
+    if (el) el.textContent = prospects.filter(p=>p.status===s).length;
+  });
+  document.getElementById('cnt-nc').textContent = prospects.filter(p=>p.status==='not contacted').length;
+  document.getElementById('cnt-li').textContent = prospects.filter(p=>p.status==='linkedin sent').length;
+  document.getElementById('cnt-es').textContent = prospects.filter(p=>p.status==='email sent').length;
+  document.getElementById('cnt-re').textContent = prospects.filter(p=>p.status==='replied').length;
+  document.getElementById('cnt-mb').textContent = prospects.filter(p=>p.status==='meeting booked').length;
+  document.getElementById('cnt-cl').textContent = prospects.filter(p=>p.status==='closed').length;
+}
+
+function initials(name) {
+  return name.split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+}
+
+function render() {
+  const list = getFiltered();
+  document.getElementById('result-count').textContent = list.length + ' prospect' + (list.length!==1?'s':'');
+  updateHeaderStats();
+  updateCounts();
+
+  if (list.length === 0) {
+    document.getElementById('prospect-list').innerHTML = '<div class="empty">// NO PROSPECTS MATCH CURRENT FILTERS</div>';
+    return;
+  }
+
+  document.getElementById('prospect-list').innerHTML = list.map(p => {
+    const notesOpen = openNotes[p.id] ? 'open' : '';
+    const savedNotes = p.notes ? `<div class="saved-note">${p.notes.replace(/</g,'&lt;')}</div>` : '';
+    return `
+    <div class="card" id="card-${p.id}">
+      <div class="card-top">
+        <div class="avatar ${p.tier}">${initials(p.name)}</div>
+        <div>
+          <div class="card-name">${p.name}</div>
+          <div class="card-role">${p.role} · <span style="color:var(--text2)">${p.co}</span></div>
+        </div>
+        <span class="tier-badge ${p.tier}">${p.tier.toUpperCase()}</span>
+        <select class="status-select" onchange="updateStatus(${p.id}, this.value)" onclick="event.stopPropagation()">
+          ${STATUSES.map(s=>`<option value="${s}" ${p.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </div>
+      <div class="card-meta">
+        <span><span class="conf-dot ${p.conf}"></span>${p.email}</span>
+        <span><a href="${p.li}" target="_blank">↗ LinkedIn</a></span>
+        <span style="color:var(--green)">${p.savings}/mo est.</span>
+        <span style="${statusColor(p.status)}">${p.status}</span>
+      </div>
+      ${p.note ? `<div style="margin-top:8px;font-size:11px;color:var(--text2);font-family:var(--mono);line-height:1.5;">${p.note}</div>` : ''}
+      <div class="card-actions">
+        <button class="action-btn primary" onclick="copyEmail(${p.id})">⌘ COPY EMAIL</button>
+        <button class="action-btn" onclick="openLI('${p.li}')">↗ LINKEDIN</button>
+        <button class="action-btn" onclick="toggleNotes(${p.id})">📝 NOTES</button>
+        <button class="action-btn" onclick="deleteProspect(${p.id})" style="margin-left:auto;color:var(--red);border-color:var(--red-dim)">✕ REMOVE</button>
+      </div>
+      <div class="notes-area ${notesOpen}" id="notes-${p.id}">
+        ${savedNotes}
+        <textarea class="notes-input" id="ntxt-${p.id}" placeholder="Add notes, call summary, next steps...">${''}</textarea>
+        <button class="notes-save" onclick="saveNote(${p.id})">SAVE NOTE</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateStatus(id, val) {
+  const p = prospects.find(x=>x.id===id);
+  if (p) { p.status = val; save(); updateHeaderStats(); updateCounts(); }
+}
+
+function copyEmail(id) {
+  const p = prospects.find(x=>x.id===id);
+  if (p) {
+    navigator.clipboard.writeText(p.email).catch(()=>{});
+    const btn = document.querySelector(`#card-${id} .action-btn.primary`);
+    if (btn) { btn.textContent = '✓ COPIED'; setTimeout(()=>btn.textContent='⌘ COPY EMAIL', 1500); }
+  }
+}
+
+function openLI(url) { window.open(url, '_blank'); }
+
+function toggleNotes(id) {
+  openNotes[id] = !openNotes[id];
+  const el = document.getElementById(`notes-${id}`);
+  if (el) el.classList.toggle('open', openNotes[id]);
+}
+
+function saveNote(id) {
+  const p = prospects.find(x=>x.id===id);
+  const txt = document.getElementById(`ntxt-${id}`);
+  if (p && txt) {
+    const newNote = txt.value.trim();
+    if (newNote) {
+      p.notes = p.notes ? p.notes + '\n\n' + newNote : newNote;
+      txt.value = '';
+      save();
+      render();
+      openNotes[id] = true;
+    }
+  }
+}
+
+function deleteProspect(id) {
+  if (!confirm('Remove this prospect?')) return;
+  prospects = prospects.filter(p=>p.id!==id);
+  save();
+  render();
+}
+
+function openModal() { document.getElementById('modal').classList.add('open'); }
+function closeModal() { document.getElementById('modal').classList.remove('open'); ['company','domain','name','role','email','li','savings','angle','note'].forEach(f=>{ const el=document.getElementById('f-'+f); if(el) el.value=''; }); }
+
+function addProspect() {
+  const get = id => document.getElementById(id).value.trim();
+  const p = {
+    id: nextId++,
+    co: get('f-company') || 'Unknown',
+    domain: get('f-domain'),
+    tier: get('f-tier'),
+    name: get('f-name') || 'Unknown',
+    role: get('f-role'),
+    email: get('f-email'),
+    li: get('f-li') ? (get('f-li').startsWith('http') ? get('f-li') : 'https://'+get('f-li')) : '#',
+    liHandle: get('f-li').split('/').pop(),
+    conf: get('f-conf'),
+    savings: get('f-savings') || 'TBD',
+    angle: get('f-angle'),
+    note: get('f-note'),
+    status: 'not contacted',
+    notes: ''
+  };
+  prospects.unshift(p);
+  save();
+  closeModal();
+  render();
+}
+
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+render();
+</script>
+</body>
+</html>
